@@ -56,15 +56,27 @@ abstract class ItemUpdater {
   }
 }
 
-class NormalItemUpdater extends ItemUpdater {
+abstract class DegradingItemUpdater extends ItemUpdater {
   protected updateQuality(item: Item) {
-    this.decreaseQuality(item);
+    this.degradeQuality(item);
   }
 
   protected handleExpiredItem(item: Item) {
-    this.decreaseQuality(item);
+    this.degradeQuality(item);
+  }
+
+  protected qualityDegradationRate() {
+    return 1;
+  }
+
+  private degradeQuality(item: Item) {
+    for (let i = 0; i < this.qualityDegradationRate(); i++) {
+      this.decreaseQuality(item);
+    }
   }
 }
+
+class NormalItemUpdater extends DegradingItemUpdater {}
 
 class AgedBrieUpdater extends ItemUpdater {
   protected updateQuality(item: Item) {
@@ -79,18 +91,18 @@ class AgedBrieUpdater extends ItemUpdater {
 class BackstagePassesUpdater extends ItemUpdater {
   protected updateQuality(item: Item) {
     this.increaseQuality(item);
-
-    if (item.sellIn < 11) {
-      this.increaseQuality(item);
-    }
-
-    if (item.sellIn < 6) {
-      this.increaseQuality(item);
-    }
+    this.increaseQualityIfSellInBelow(item, 11);
+    this.increaseQualityIfSellInBelow(item, 6);
   }
 
   protected handleExpiredItem(item: Item) {
     item.quality = MIN_QUALITY;
+  }
+
+  private increaseQualityIfSellInBelow(item: Item, days: number) {
+    if (item.sellIn < days) {
+      this.increaseQuality(item);
+    }
   }
 }
 
@@ -100,33 +112,26 @@ class SulfurasUpdater extends ItemUpdater {
   protected updateSellIn(_item: Item) {}
 }
 
-class ConjuredItemUpdater extends ItemUpdater {
-  protected updateQuality(item: Item) {
-    this.decreaseQuality(item);
-    this.decreaseQuality(item);
-  }
-
-  protected handleExpiredItem(item: Item) {
-    this.decreaseQuality(item);
-    this.decreaseQuality(item);
+class ConjuredItemUpdater extends DegradingItemUpdater {
+  protected qualityDegradationRate() {
+    return 2;
   }
 }
 
+const NORMAL_ITEM_UPDATER = new NormalItemUpdater();
+const CONJURED_ITEM_UPDATER = new ConjuredItemUpdater();
+const ITEM_UPDATERS: { [name: string]: ItemUpdater } = {
+  [AGED_BRIE]: new AgedBrieUpdater(),
+  [BACKSTAGE_PASSES]: new BackstagePassesUpdater(),
+  [SULFURAS]: new SulfurasUpdater(),
+};
+
 function createItemUpdater(name: string): ItemUpdater {
   if (name.startsWith(CONJURED)) {
-    return new ConjuredItemUpdater();
+    return CONJURED_ITEM_UPDATER;
   }
 
-  switch (name) {
-    case AGED_BRIE:
-      return new AgedBrieUpdater();
-    case BACKSTAGE_PASSES:
-      return new BackstagePassesUpdater();
-    case SULFURAS:
-      return new SulfurasUpdater();
-    default:
-      return new NormalItemUpdater();
-  }
+  return ITEM_UPDATERS[name] || NORMAL_ITEM_UPDATER;
 }
 
 export class GildedRose {
