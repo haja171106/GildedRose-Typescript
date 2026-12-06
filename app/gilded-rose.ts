@@ -1,5 +1,6 @@
 const AGED_BRIE = 'Aged Brie';
 const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
+const CONJURED = 'Conjured Mana Cake';
 const SULFURAS = 'Sulfuras, Hand of Ragnaros';
 
 const MIN_QUALITY = 0;
@@ -17,46 +18,66 @@ export class Item {
   }
 }
 
-export class GildedRose {
-  items: Array<Item>;
-
-  constructor(items = [] as Array<Item>) {
-    this.items = items;
-  }
-
-  updateQuality() {
-    for (const item of this.items) {
-      this.updateItem(item);
-    }
-
-    return this.items;
-  }
-
-  private updateItem(item: Item) {
-    this.updateItemQuality(item);
+abstract class ItemUpdater {
+  update(item: Item) {
+    this.updateQuality(item);
     this.updateSellIn(item);
-    this.updateExpiredItemQuality(item);
+    this.updateExpiredQuality(item);
   }
 
-  private updateItemQuality(item: Item) {
-    if (item.name === SULFURAS) {
+  protected abstract updateQuality(item: Item): void;
+
+  protected updateSellIn(item: Item) {
+    item.sellIn = item.sellIn - 1;
+  }
+
+  protected updateExpiredQuality(item: Item) {
+    if (item.sellIn < 0) {
+      this.handleExpiredItem(item);
+    }
+  }
+
+  protected handleExpiredItem(_item: Item) {}
+
+  protected increaseQuality(item: Item) {
+    if (item.quality >= MAX_QUALITY) {
       return;
     }
 
-    if (item.name === AGED_BRIE) {
-      this.increaseQuality(item);
+    item.quality = item.quality + 1;
+  }
+
+  protected decreaseQuality(item: Item) {
+    if (item.quality <= MIN_QUALITY) {
       return;
     }
 
-    if (item.name === BACKSTAGE_PASSES) {
-      this.updateBackstagePassesQuality(item);
-      return;
-    }
+    item.quality = item.quality - 1;
+  }
+}
 
+class NormalItemUpdater extends ItemUpdater {
+  protected updateQuality(item: Item) {
     this.decreaseQuality(item);
   }
 
-  private updateBackstagePassesQuality(item: Item) {
+  protected handleExpiredItem(item: Item) {
+    this.decreaseQuality(item);
+  }
+}
+
+class AgedBrieUpdater extends ItemUpdater {
+  protected updateQuality(item: Item) {
+    this.increaseQuality(item);
+  }
+
+  protected handleExpiredItem(item: Item) {
+    this.increaseQuality(item);
+  }
+}
+
+class BackstagePassesUpdater extends ItemUpdater {
+  protected updateQuality(item: Item) {
     this.increaseQuality(item);
 
     if (item.sellIn < 11) {
@@ -68,49 +89,46 @@ export class GildedRose {
     }
   }
 
-  private updateSellIn(item: Item) {
-    if (item.name === SULFURAS) {
-      return;
-    }
+  protected handleExpiredItem(item: Item) {
+    item.quality = MIN_QUALITY;
+  }
+}
 
-    item.sellIn = item.sellIn - 1;
+class SulfurasUpdater extends ItemUpdater {
+  protected updateQuality(_item: Item) {}
+
+  protected updateSellIn(_item: Item) {}
+}
+
+class ConjuredItemUpdater extends NormalItemUpdater {}
+
+function createItemUpdater(name: string): ItemUpdater {
+  switch (name) {
+    case AGED_BRIE:
+      return new AgedBrieUpdater();
+    case BACKSTAGE_PASSES:
+      return new BackstagePassesUpdater();
+    case CONJURED:
+      return new ConjuredItemUpdater();
+    case SULFURAS:
+      return new SulfurasUpdater();
+    default:
+      return new NormalItemUpdater();
+  }
+}
+
+export class GildedRose {
+  items: Array<Item>;
+
+  constructor(items = [] as Array<Item>) {
+    this.items = items;
   }
 
-  private updateExpiredItemQuality(item: Item) {
-    if (item.sellIn >= 0) {
-      return;
+  updateQuality() {
+    for (const item of this.items) {
+      createItemUpdater(item.name).update(item);
     }
 
-    if (item.name === SULFURAS) {
-      return;
-    }
-
-    if (item.name === AGED_BRIE) {
-      this.increaseQuality(item);
-      return;
-    }
-
-    if (item.name === BACKSTAGE_PASSES) {
-      item.quality = MIN_QUALITY;
-      return;
-    }
-
-    this.decreaseQuality(item);
-  }
-
-  private increaseQuality(item: Item) {
-    if (item.quality >= MAX_QUALITY) {
-      return;
-    }
-
-    item.quality = item.quality + 1;
-  }
-
-  private decreaseQuality(item: Item) {
-    if (item.quality <= MIN_QUALITY) {
-      return;
-    }
-
-    item.quality = item.quality - 1;
+    return this.items;
   }
 }
