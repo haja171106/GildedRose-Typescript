@@ -148,15 +148,30 @@ describe('GildedRose', () => {
   });
 
   describe('Conjured items', () => {
-    it('currently behaves like a normal item before the sell date', () => {
+    it('degrades twice as fast as a normal item before the sell date', () => {
       expect(update(new Item('Conjured Mana Cake', 3, 6))).toEqual(
-        new Item('Conjured Mana Cake', 2, 5),
+        new Item('Conjured Mana Cake', 2, 4),
       );
     });
 
-    it('currently behaves like a normal item after the sell date', () => {
+    it('degrades twice as fast as a normal item after the sell date', () => {
       expect(update(new Item('Conjured Mana Cake', 0, 6))).toEqual(
-        new Item('Conjured Mana Cake', -1, 4),
+        new Item('Conjured Mana Cake', -1, 2),
+      );
+    });
+
+    it('treats every item whose name starts with Conjured as conjured', () => {
+      expect(update(new Item('Conjured Sword', 3, 6))).toEqual(
+        new Item('Conjured Sword', 2, 4),
+      );
+    });
+
+    it('never lets quality go below zero', () => {
+      expect(update(new Item('Conjured Mana Cake', 3, 1))).toEqual(
+        new Item('Conjured Mana Cake', 2, 0),
+      );
+      expect(update(new Item('Conjured Mana Cake', 0, 3))).toEqual(
+        new Item('Conjured Mana Cake', -1, 0),
       );
     });
   });
@@ -188,7 +203,7 @@ describe('GildedRose', () => {
         new Item('Backstage passes to a TAFKAL80ETC concert', 13, 22),
         new Item('Backstage passes to a TAFKAL80ETC concert', 8, 50),
         new Item('Backstage passes to a TAFKAL80ETC concert', 3, 50),
-        new Item('Conjured Mana Cake', 1, 4),
+        new Item('Conjured Mana Cake', 1, 2),
       ]);
     });
   });

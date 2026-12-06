@@ -1,6 +1,6 @@
 const AGED_BRIE = 'Aged Brie';
 const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
-const CONJURED = 'Conjured Mana Cake';
+const CONJURED = 'Conjured';
 const SULFURAS = 'Sulfuras, Hand of Ragnaros';
 
 const MIN_QUALITY = 0;
@@ -100,16 +100,28 @@ class SulfurasUpdater extends ItemUpdater {
   protected updateSellIn(_item: Item) {}
 }
 
-class ConjuredItemUpdater extends NormalItemUpdater {}
+class ConjuredItemUpdater extends ItemUpdater {
+  protected updateQuality(item: Item) {
+    this.decreaseQuality(item);
+    this.decreaseQuality(item);
+  }
+
+  protected handleExpiredItem(item: Item) {
+    this.decreaseQuality(item);
+    this.decreaseQuality(item);
+  }
+}
 
 function createItemUpdater(name: string): ItemUpdater {
+  if (name.startsWith(CONJURED)) {
+    return new ConjuredItemUpdater();
+  }
+
   switch (name) {
     case AGED_BRIE:
       return new AgedBrieUpdater();
     case BACKSTAGE_PASSES:
       return new BackstagePassesUpdater();
-    case CONJURED:
-      return new ConjuredItemUpdater();
     case SULFURAS:
       return new SulfurasUpdater();
     default:
